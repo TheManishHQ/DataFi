@@ -1,12 +1,19 @@
 import { StoryClient, StoryConfig } from '@story-protocol/core-sdk';
 import { http } from 'viem';
-import { odyssey } from '@story-protocol/core-sdk';
+import { privateKeyToAccount } from 'viem/accounts';
 
 // Story Protocol configuration
+// Ensure private key has 0x prefix
+const privateKey = (process.env.WALLET_PRIVATE_KEY?.startsWith('0x')
+  ? process.env.WALLET_PRIVATE_KEY
+  : `0x${process.env.WALLET_PRIVATE_KEY}`) as `0x${string}`;
+
+const account = privateKeyToAccount(privateKey);
+
 const config: StoryConfig = {
-  account: process.env.WALLET_PRIVATE_KEY as `0x${string}`,
+  account: account,
   transport: http(process.env.RPC_PROVIDER_URL),
-  chainId: 'odyssey', // Use 'odyssey' for testnet or 'mainnet' for production
+  chainId: 'aeneid' as any, // Chain ID 1315
 };
 
 // Initialize Story Client
@@ -17,28 +24,29 @@ export const storyClient = StoryClient.newClient(config);
  * 
  * @param nftContract - The NFT contract address
  * @param tokenId - The token ID of the NFT
- * @param metadata - Metadata for the IP Asset
+ * @param ipMetadata - Metadata for the IP Asset
  * @returns Promise<{ ipAssetId: string; txHash: string }> - The IP Asset ID and transaction hash
  */
 export async function registerIPAsset(
   nftContract: string,
   tokenId: string,
-  metadata: {
-    name: string;
-    description: string;
-    ipMetadata: {
-      ipMetadataURI: string;
-      ipMetadataHash: string;
-      nftMetadataURI: string;
-      nftMetadataHash: string;
-    };
+  ipMetadata: {
+    ipMetadataURI: string;
+    ipMetadataHash: string;
+    nftMetadataURI: string;
+    nftMetadataHash: string;
   }
 ): Promise<{ ipAssetId: string; txHash: string }> {
   try {
     const response = await storyClient.ipAsset.register({
       nftContract: nftContract as `0x${string}`,
-      tokenId: tokenId,
-      metadata: metadata,
+      tokenId: tokenId as any, // Cast to any to match TokenIdInput
+      ipMetadata: {
+        ipMetadataURI: ipMetadata.ipMetadataURI,
+        ipMetadataHash: ipMetadata.ipMetadataHash as `0x${string}`,
+        nftMetadataURI: ipMetadata.nftMetadataURI,
+        nftMetadataHash: ipMetadata.nftMetadataHash as `0x${string}`,
+      },
     });
 
     return {
@@ -52,30 +60,65 @@ export async function registerIPAsset(
 }
 
 /**
- * Attaches license terms to an IP Asset
+ * Mints an NFT and registers it as an IP Asset in one transaction
  * 
- * @param ipAssetId - The IP Asset ID
- * @param licenseTerms - License terms configuration
- * @returns Promise<{ licenseTermsId: string; txHash: string }> - The license terms ID and transaction hash
+ * @param spgNftContract - The SPG NFT contract address (optional, uses default if not provided)
+ * @param metadata - Metadata for the IP Asset
+ * @returns Promise<{ ipAssetId: string; txHash: string; tokenId: string }>
  */
-export async function attachLicenseTerms(
-  ipAssetId: string,
-  licenseTerms: {
-    transferable: boolean;
-    royaltyPolicy: string;
-    defaultMintingFee: string;
-    currency: string;
-    uri: string;
+export async function mintAndRegisterIPAsset(
+  spgNftContract: string | undefined,
+  metadata: {
+    name: string;
+    description: string;
+    ipMetadata: {
+      ipMetadataURI: string;
+      ipMetadataHash: string;
+      nftMetadataURI: string;
+      nftMetadataHash: string;
+    };
   }
-): Promise<{ licenseTermsId: string; txHash: string }> {
+): Promise<{ ipAssetId: string; txHash: string; tokenId: string }> {
   try {
-    const response = await storyClient.license.attachLicenseTerms({
-      ipId: ipAssetId as `0x${string}`,
-      licenseTermsId: licenseTerms.uri, // This should be the license terms template ID
+    const response = await storyClient.ipAsset.mintAndRegisterIp({
+      spgNftContract: (spgNftContract || process.env.NFT_CONTRACT_ADDRESS) as `0x${string}`,
+      ipMetadata: {
+        ipMetadataURI: metadata.ipMetadata.ipMetadataURI,
+        ipMetadataHash: metadata.ipMetadata.ipMetadataHash as `0x${string}`,
+        nftMetadataURI: metadata.ipMetadata.nftMetadataURI,
+        nftMetadataHash: metadata.ipMetadata.nftMetadataHash as `0x${string}`,
+      },
     });
 
     return {
-      licenseTermsId: response.licenseTermsId || '',
+      ipAssetId: response.ipId || '',
+      txHash: response.txHash || '',
+      tokenId: response.tokenId?.toString() || '',
+    };
+  } catch (error) {
+    console.error('Error minting and registering IP Asset:', error);
+    throw new Error('Failed to mint and register IP Asset');
+  }
+}
+
+/**
+ * Attaches license terms to an IP Asset
+ * 
+ * @param ipAssetId - The IP Asset ID
+ * @param licenseTermsId - The license terms ID
+ * @returns Promise<{ txHash: string }> - The transaction hash
+ */
+export async function attachLicenseTerms(
+  ipAssetId: string,
+  licenseTermsId: string
+): Promise<{ txHash: string }> {
+  try {
+    const response = await storyClient.license.attachLicenseTerms({
+      ipId: ipAssetId as `0x${string}`,
+      licenseTermsId: licenseTermsId as any,
+    });
+
+    return {
       txHash: response.txHash || '',
     };
   } catch (error) {
@@ -101,14 +144,14 @@ export async function mintLicenseToken(
 ): Promise<{ licenseTokenId: string; txHash: string }> {
   try {
     const response = await storyClient.license.mintLicenseTokens({
-      licenseTermsId: licenseTermsId as `0x${string}`,
+      licenseTermsId: licenseTermsId as any,
       licensorIpId: ipAssetId as `0x${string}`,
       receiver: recipient as `0x${string}`,
       amount: amount,
     });
 
     return {
-      licenseTokenId: response.licenseTokenIds?.[0] || '',
+      licenseTokenId: response.licenseTokenIds?.[0]?.toString() || '',
       txHash: response.txHash || '',
     };
   } catch (error) {
@@ -132,7 +175,7 @@ export async function verifyLicenseOwnership(
     // This is a placeholder - you'll need to implement the actual verification
     // using the Story Protocol SDK or by querying the blockchain directly
     // The exact method depends on the Story Protocol SDK version and API
-    
+
     // For now, this is a simplified version
     // You might need to use viem to read from the license token contract
     return true; // Replace with actual verification logic
@@ -157,14 +200,18 @@ export function createIPMetadata(
   creator: string,
   ipfsUrl: string
 ) {
+  // Generate a dummy hash for now if actual hashing is not implemented
+  // In production, you should calculate the SHA-256 hash of the content
+  const dummyHash = '0x' + '0'.repeat(64);
+
   return {
     name: title,
     description: description,
     ipMetadata: {
       ipMetadataURI: ipfsUrl,
-      ipMetadataHash: '', // You'll need to compute this
+      ipMetadataHash: dummyHash,
       nftMetadataURI: ipfsUrl,
-      nftMetadataHash: '', // You'll need to compute this
+      nftMetadataHash: dummyHash,
     },
     attributes: [
       {

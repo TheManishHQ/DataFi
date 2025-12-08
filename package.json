@@ -3,14 +3,15 @@
 	"version": "0.1.0",
 	"private": true,
 	"scripts": {
-		"dev": "next dev --turbopack",
+		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
 		"lint": "eslint"
 	},
 	"dependencies": {
-		"@dynamic-labs/ethereum": "^4",
-		"@dynamic-labs/sdk-react-core": "^4",
+		"@dynamic-labs/ethereum": "^4.48.0",
+		"@dynamic-labs/ethereum-aa": "^4.48.0",
+		"@dynamic-labs/sdk-react-core": "^4.48.0",
 		"@radix-ui/react-dropdown-menu": "^2.1.16",
 		"@radix-ui/react-slot": "^1.2.4",
 		"@story-protocol/core-sdk": "^1.4.2",
