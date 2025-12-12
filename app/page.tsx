@@ -1,12 +1,47 @@
+import { AssetGrid } from '@/components/asset-grid';
+import dbConnect from '@/lib/db';
+import Asset from '@/models/Asset';
 
-import DynamicEmbeddedWidget from "@/components/dynamic/dynamic-embedded-widget";
+async function getInitialAssets() {
+  try {
+    await dbConnect();
+    const assets = await Asset.find({})
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .select('title description category creatorWallet publicPreviewUrl price storyProtocol createdAt')
+      .lean();
+    
+    const total = await Asset.countDocuments({});
+    
+    return {
+      assets: JSON.parse(JSON.stringify(assets)),
+      pagination: {
+        page: 1,
+        limit: 12,
+        total,
+        totalPages: Math.ceil(total / 12),
+      },
+    };
+  } catch (error) {
+    console.error('Error fetching initial assets:', error);
+    return {
+      assets: [],
+      pagination: {
+        page: 1,
+        limit: 12,
+        total: 0,
+        totalPages: 0,
+      },
+    };
+  }
+}
 
-export default function Main() {
+export default async function Home() {
+  const { assets, pagination } = await getInitialAssets();
+
   return (
-    <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <DynamicEmbeddedWidget />
-      </div>
+    <div className="min-h-screen">
+      <AssetGrid initialAssets={assets} initialPagination={pagination} />
     </div>
   );
 }

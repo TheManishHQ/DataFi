@@ -72,7 +72,7 @@ IPfi/
 
 3. **Set up environment variables**
    
-   Copy `env.example.txt` and create a `.env.local` file:
+   Copy `.env.example` and create a `.env.local` file:
    
    ```env
    # MongoDB
@@ -134,7 +134,7 @@ IPfi/
 
 ## 📚 API Routes
 
-### POST `/api/upload`
+### POST `/api/assets/upload`
 Upload a file and register it as an IP Asset.
 
 **Request**: `multipart/form-data`
@@ -154,6 +154,7 @@ Upload a file and register it as an IP Asset.
     "title": "...",
     "previewUrl": "...",
     "ipAssetId": "...",
+    "licenseTermsId": "...",
     "txHash": "..."
   }
 }
@@ -185,6 +186,10 @@ Purchase a license for an asset.
 
 ### GET `/api/download?orderId=...&wallet=0x...`
 Download a watermarked asset.
+
+**Request Parameters**:
+- `orderId`: The order ID from the purchase
+- `wallet`: The buyer's wallet address
 
 **Response**: Binary file stream with watermark
 

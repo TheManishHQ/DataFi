@@ -4,12 +4,24 @@ import DynamicLogo from "./dynamic/logo";
 import { ModeToggle } from "./mode-toggle";
 import { Button } from "./ui/button";
 import { HamburgerMenu } from "./hamburger-menu";
+import { AuthButton } from "./auth-button";
 
 export default function Header() {
   const navItems = (
-    <Button variant="link" asChild>
-      <Link href="/methods">Methods</Link>
-    </Button>
+    <>
+      <Button variant="link" asChild>
+        <Link href="/">Browse</Link>
+      </Button>
+      <Button variant="link" asChild>
+        <Link href="/upload">Upload</Link>
+      </Button>
+      <Button variant="link" asChild>
+        <Link href="/dashboard">Dashboard</Link>
+      </Button>
+      <Button variant="link" asChild>
+        <Link href="/methods">Methods</Link>
+      </Button>
+    </>
   );
 
   return (
@@ -21,11 +33,13 @@ export default function Header() {
           <DynamicLogo />
         </Link>
       </div>
-      <div className="hidden md:flex gap-2 pr-4">
+      <div className="hidden md:flex gap-2 pr-4 items-center">
         {navItems}
+        <AuthButton />
         <ModeToggle />
       </div>
-      <div className="md:hidden pr-4">
+      <div className="md:hidden pr-4 flex items-center gap-2">
+        <AuthButton />
         <HamburgerMenu>{navItems}</HamburgerMenu>
       </div>
     </div>

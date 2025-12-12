@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Upload, CheckCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { AuthGuard, AuthButton } from '@/components/auth-button';
 
 export function UploadForm() {
     const { user, primaryWallet } = useDynamicContext();
@@ -57,13 +58,16 @@ export function UploadForm() {
         }
     }
 
-    if (!user) {
+    if (!user || !primaryWallet) {
         return (
             <Card className="w-full max-w-md mx-auto">
                 <CardHeader>
-                    <CardTitle>Connect Wallet</CardTitle>
-                    <CardDescription>Please connect your wallet to upload assets.</CardDescription>
+                    <CardTitle>Sign In Required</CardTitle>
+                    <CardDescription>Please sign in to upload assets.</CardDescription>
                 </CardHeader>
+                <CardFooter>
+                    <AuthButton />
+                </CardFooter>
             </Card>
         );
     }
